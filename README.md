@@ -84,6 +84,8 @@ CodeLamp/
 
 ### 方式一：直接运行绿色版
 
+> 没有现成的文件夹？可直接从 [Releases](https://github.com/hzk159/CodeLamp/releases/tag/v1.0.0) 下载 `CodeLamp-Win64-v1.0.0.zip`（约 151 MB），解压后得到下方的 `CodeLamp-Win64` 目录。
+
 1. 解压 `CodeLamp-Win64` 文件夹到任意目录（路径不要包含特殊符号）。
 2. 双击 `CodeLamp.exe` 启动。
 3. 首次启动会自动弹出「模型配置」窗口，按下一节填写后即可使用。
