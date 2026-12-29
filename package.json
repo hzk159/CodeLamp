@@ -1,0 +1,14 @@
+{
+  "name": "codelamp",
+  "productName": "CodeLamp",
+  "version": "1.0.0",
+  "description": "桌面编程学习助手",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "build:win": "node build.js"
+  },
+  "devDependencies": { "electron": "45.3.1" }
+}

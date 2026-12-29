@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeLamp · 编程学习助手</title>
+<link href="style.css" rel="stylesheet">
+<script src="format.js" defer></script><script src="ui.js" defer></script>
+</head>
+<body>
+<aside>
+  <div class="brand"><span class="logo" data-icon="terminal"></span>CodeLamp</div>
+  <button id="create" class="primary"><i data-icon="plus"></i>新建对话<kbd>Ctrl N</kbd></button>
+  <div class="section">本次会话</div>
+  <nav id="threads"></nav>
+  <div class="bottom">
+    <button id="voiceSettings"><i data-icon="sound"></i>朗读设置</button>
+    <button id="settings"><i data-icon="settings"></i>模型配置<span id="state">未配置</span></button>
+  </div>
+</aside>
+<main>
+  <header>
+    <button id="toggle" title="切换侧栏" aria-label="切换侧栏"><i data-icon="pane"></i></button>
+    <span class="divider"></span>
+    <button id="model"><span id="modelName">gpt-4.1-mini</span><i data-icon="down"></i></button>
+    <div class="spacer"></div>
+    <button id="clear"><i data-icon="trash"></i>清空对话</button>
+  </header>
+  <section id="feed">
+    <div id="home">
+      <div class="hero">
+        <img src="buddy.svg" alt="像素风微笑电脑">
+        <h1>今天想学点什么？</h1>
+        <p>我是你的 AI 编程学习助手，选个问题开始吧。</p>
+      </div>
+      <div id="examples">
+        <button data-prompt="请用一个生活中的例子讲解什么是递归，并给出一段 Python 示例。">
+          <i data-icon="layers"></i><b>理解概念</b><span>用生活中的例子讲解递归</span><i data-icon="arrow"></i>
+        </button>
+        <button data-prompt="请逐行解释下面的 Python 代码，重点说明切片的用法。&#10;&#10;&#96;&#96;&#96;python&#10;words = ['hello', 'world']&#10;print([w[::-1] for w in words])&#10;&#96;&#96;&#96;">
+          <i data-icon="code"></i><b>读懂代码</b><span>逐行拆解一段 Python 代码</span><i data-icon="arrow"></i>
+        </button>
+        <button data-prompt="请出一道适合初学者的数组去重练习题，给出输入输出示例，让我先试着解答。">
+          <i data-icon="bolt"></i><b>动手练习</b><span>挑战一道数组去重练习题</span><i data-icon="arrow"></i>
+        </button>
+      </div>
+    </div>
+    <div id="history" role="log" hidden></div>
+  </section>
+  <footer>
+    <div id="composer">
+      <textarea id="question" rows="2" aria-label="问题" placeholder="输入编程问题，或粘贴一段代码…" spellcheck="false"></textarea>
+      <div class="tools">
+        <button id="modeBtn" aria-haspopup="true"><i data-icon="cap"></i><span id="modeName">循序讲解</span><i data-icon="down"></i></button>
+        <div id="modes" hidden>
+          <button data-mode="explain">循序讲解</button><button data-mode="coach">启发提问</button><button data-mode="review">代码审查</button>
+        </div>
+        <span class="divider"></span>
+        <button id="code" title="插入代码块"><i data-icon="code"></i>插入代码</button>
+        <div class="spacer"></div>
+        <button id="send" class="primary"><span>发送</span><i data-icon="up"></i></button>
+      </div>
+    </div>
+    <div class="hint">Enter 发送<span>·</span>Shift + Enter 换行</div>
+  </footer>
+</main>
+<dialog id="config">
+  <form id="form">
+    <h2>模型配置<button class="close" type="button" aria-label="关闭" data-icon="x"></button></h2>
+    <label>服务商<select id="provider"><option>OpenAI</option><option>阿里云百炼（北京）</option><option>DeepSeek</option><option>Moonshot（中国）</option><option>自定义接口</option></select></label>
+    <label>Base URL<input id="base" type="url" required placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false"></label>
+    <small>自动拼接 /chat/completions。请只使用你信任的服务地址。</small>
+    <label>模型名称<input id="modelInput" list="models" required placeholder="可选择或手动输入模型 ID" autocomplete="off" spellcheck="false"></label>
+    <datalist id="models"></datalist>
+    <label>API Key<input type="password" id="key" placeholder="输入所选服务商的密钥" autocomplete="new-password" spellcheck="false"></label>
+    <small>密钥在本机加密保存，只随提问发送给指定接口。切换地址需重新填写密钥，并开启新对话。</small>
+    <div class="options"><label><input type="checkbox" id="stream">流式输出</label><label><input type="checkbox" id="temporary">仅本次使用</label></div>
+    <small id="problem" role="alert"></small>
+    <div class="actions"><button type="button" id="forget">删除本机配置</button><div class="spacer"></div><button class="primary" type="submit">保存配置</button></div>
+  </form>
+</dialog>
+<dialog id="voice">
+  <h2>朗读设置<button class="close" aria-label="关闭" data-icon="x"></button></h2>
+  <p>点击回复下的「朗读」使用本机语音，可随时停止。</p>
+  <label>语速<select id="rate"><option value="-2">较慢</option><option value="0" selected>正常</option><option value="2">较快</option><option value="4">快速</option></select></label>
+  <label><input id="skip" type="checkbox" checked>跳过代码块</label>
+  <small id="voiceError" role="alert"></small>
+  <div class="actions"><button id="preview"><i data-icon="sound"></i>试听</button><div class="spacer"></div><button class="primary close">完成</button></div>
+</dialog>
+<dialog id="confirm">
+  <h2 id="confirmTitle">清空对话？</h2><p id="description"></p>
+  <div class="actions"><button class="close">取消</button><button class="primary" id="ok">确定</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
