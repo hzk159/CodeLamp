@@ -3,7 +3,9 @@ const { app, BrowserWindow, ipcMain, safeStorage, net, session, clipboard, dialo
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { defaults, config, chat } = require('./api');
+const { defaults, config } = require('./api');
+const {analyze}=require('./batch');
+const {explorerFiles}=require('./clipboard');
 const { speak, silence } = require('./speech');
 
 const {scan} = require('./attachments');
@@ -78,11 +80,13 @@ async function send(req) {
   }
   reset();
   try {
-    const info = await chat((url, opts) => net.fetch(url, opts), settings, req, task.signal, part => {
+    const info = await analyze((url, opts) => net.fetch(url, opts), settings, req, task.signal, part => {
       reset();
       text += part;
       if (!task.signal.aborted && !win.isDestroyed()) win.webContents.send('delta', req.id, part);
-    });
+    }, progress => {
+      if (!win.isDestroyed()) win.webContents.send('progress',req.id,progress);
+    },reset);
     // IPC 的完成通知可能先于最后一段增量送达。
     return {info,text};
   } catch (e) {
@@ -91,7 +95,7 @@ async function send(req) {
     if (e.message.includes('ERR_NETWORK_ACCESS_DENIED')) return {error:'系统拒绝网络访问，请检查应用联网权限。'};
     if (e instanceof SyntaxError) return {error:'返回内容不是有效的 Chat Completions 数据，请核对 Base URL。'};
     // 不透传服务器响应、认证头或底层网络错误中的敏感字段。
-    return {error:/^(HTTP |接口|流式|服务商|没有收到|请先|对话格式)/.test(e.message) ? e.message :
+    return {error:/^(HTTP |附件|接口|流式|服务商|没有收到|请先|对话格式)/.test(e.message) ? e.message :
       '连接失败，请检查网络、系统代理和地址。出于安全考虑，应用拒绝重定向。'};
   } finally { clearTimeout(timer); current = null; }
 }
@@ -112,6 +116,11 @@ app.whenReady().then(async () => {
   win.webContents.on('will-navigate', e => e.preventDefault());
   const handlers = {
     prefs:summary, save, send, pick, loadVoice,
+    importFiles:async paths=>{
+      const roots=paths===null ? await explorerFiles() : paths;
+      if(!Array.isArray(roots)||!roots.length)return null;
+      return scan(roots);
+    },
     storeVoice:o => {
       try {fs.writeFileSync(voiceFile(),JSON.stringify(voiceOptions(o)));return true;}
       catch {return false;}

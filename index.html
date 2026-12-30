@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CodeLamp · 编程学习助手</title>
 <link href="style.css" rel="stylesheet">
-<script src="format.js" defer></script><script src="ui.js" defer></script><script src="picker.js" defer></script>
+<script src="format.js" defer></script><script src="project.js" defer></script><script src="ui.js" defer></script><script src="picker.js" defer></script>
 </head>
 <body>
 <aside>
@@ -50,12 +50,14 @@
   </section>
   <footer>
     <div id="composer">
+      <small id="importStatus" role="status" hidden></small>
       <div id="context" hidden>
         <button id="editFiles"><i data-icon="folder"></i><span id="attached"></span></button>
         <span id="recipient"></span>
+        <select id="batchSize" title="每批附件字符数，模型上下文较小时请调低" aria-label="每批附件字符数"><option value="12000">每批 1.2 万字</option><option selected value="48000">每批 4.8 万字</option><option value="120000">每批 12 万字</option><option value="240000">每批 24 万字</option></select>
         <button id="detach" data-icon="x" title="移除附件" aria-label="移除附件"></button>
       </div>
-      <textarea id="question" rows="2" aria-label="问题" placeholder="输入编程问题，或粘贴一段代码…" spellcheck="false"></textarea>
+      <textarea id="question" rows="2" aria-label="问题" placeholder="提问、粘贴代码，或 Ctrl+V 粘贴项目文件夹…" spellcheck="false"></textarea>
       <div class="tools">
         <button id="files" title="选择一个或多个代码、文本文件"><i data-icon="clip"></i>文件</button>
         <button id="folder" title="递归扫描项目文件夹"><i data-icon="folder"></i>文件夹</button>
@@ -70,7 +72,7 @@
         <button id="send" class="primary"><span>发送</span><i data-icon="up"></i></button>
       </div>
     </div>
-    <div class="hint">Enter 发送<span>·</span>Shift + Enter 换行</div>
+    <div class="hint">拖入项目或粘贴文件夹<span>·</span>Enter 发送<span>·</span>Shift + Enter 换行</div>
   </footer>
 </main>
 <dialog id="config">
@@ -91,6 +93,7 @@
 <dialog id="picker">
   <h2>选择项目资料<button class="close" aria-label="关闭" data-icon="x"></button></h2>
   <div id="scanNote"></div>
+  <details id="skipped" hidden><summary>查看跳过原因</summary><pre id="skipList"></pre></details>
   <div class="filter"><input type="search" id="search" placeholder="搜索文件名或路径" aria-label="搜索文件"><button id="chooseAll">选中可见</button><button id="none">全部取消</button></div>
   <div class="browse">
     <div id="fileList"></div>

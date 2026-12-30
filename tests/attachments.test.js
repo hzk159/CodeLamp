@@ -21,7 +21,7 @@ test('递归扫描，排除依赖、隐藏项、密钥、二进制和过大文�
     'README.md':'示例','src/app.ts':'const answer = 42','src/module.js':'console.log(1)',
     '.env':'SECRET=test','credentials.json':'{}','src/unsafe.js':'const key="sk-'+'x'.repeat(20)+'"','config.yaml':'password: demo-pass-123',
     'node_modules/pkg/src.js':'ignored','build/test.ts':'ignored','.git/config':'ignore',
-    'a.png':'abc','b.js':Buffer.from([0,1,2,3]),'a.txt':'x'.repeat(100001)
+    'a.png':'abc','b.js':Buffer.from([0,1,2,3]),'a.txt':'x'.repeat(5000001)
   });
   const {files,counts}=await scan([d]);
   assert.deepEqual(files.map(f=>f.name),['README.md','src/app.ts','src/module.js'].map(n=>path.basename(d)+'/'+n));
@@ -44,6 +44,6 @@ test('附件仅随当前问题发送一次，移除后不出现在历史请求',
   assert.equal(captured.filter(m=>m.content.includes('app/main.py')).length,1);
   assert.match(captured.at(-1).content,/print/);
   assert.equal(withFiles(messages,[]).at(-1).content,'分析入口');
-  assert.throws(()=>withFiles(messages,[{name:'a',text:'x'.repeat(100001)}]));
-  assert.throws(()=>withFiles(messages,Array(101).fill(files[0])));
+  assert.throws(()=>withFiles(messages,[{name:'a',text:'x'.repeat(5000001)}]));
+  assert.throws(()=>withFiles(messages,Array(5001).fill(files[0])));
 });

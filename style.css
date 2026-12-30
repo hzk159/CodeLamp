@@ -165,3 +165,14 @@ pre{overflow:auto;margin:0;padding:16px;color:#dbe2e8;tab-size:4}
 @media(max-width:1010px){#code span{display:none}.tools button{padding-inline:6px}.tools .divider{display:none}}
 @media(max-height:660px){.browse{height:36vh}#picker{padding:14px 18px}}
 
+
+#batchSize{width:auto;max-width:142px;margin:0;background:#1d2b23;color:var(--accent);border:0;font-size:12px;padding:5px}
+#context{flex-wrap:wrap;gap:4px}
+#recipient{min-width:88px}
+#importStatus{color:#b6c8af;margin:0 3px 8px;font-size:12px}
+#skipped{color:#ffc697;font-size:12px;cursor:pointer}
+#skipList{max-height:112px;padding:8px;white-space:pre-wrap;overflow:auto;font:12px/1.6 Consolas,monospace}
+#composer.dragging{outline:2px dashed var(--accent);background:#23342b}
+#fileList{contain:layout}
+.fileRow{content-visibility:auto;contain-intrinsic-size:auto 37px}
+@media(max-width:890px){#recipient{order:3;flex-basis:100%;padding-left:9px}#detach{margin-left:auto}}

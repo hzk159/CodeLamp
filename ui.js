@@ -292,9 +292,14 @@ $('code').onclick = () => {
 function sending(busy) {
   $('send').replaceChildren(el('span','',busy ? '停止' : '发送'),icon(busy ? 'stop':'up'));
   $('create').disabled = busy;
-  for(const id of ['files','folder','editFiles','detach']) $(id).disabled=busy;
+  for(const id of ['files','folder','editFiles','detach','batchSize']) $(id).disabled=busy;
   $('clear').disabled = busy || !thread.pairs.length;
 }
+api.onProgress((id,value)=>{
+  if(running?.id!==id)return;
+  const waiting=$('history').lastElementChild?.querySelector('.waiting');
+  if(waiting)waiting.textContent=value;
+});
 let repaint;
 api.onDelta((id,part) => {
   if (!running || running.id !== id) return;
@@ -309,8 +314,9 @@ api.onDelta((id,part) => {
     if (bottom) feed.scrollTop = feed.scrollHeight;
   },75);
 });
-async function submit() {
+async function submit(approved=0) {
   if (running) return;
+  if (picking) return toast('请等待项目读取完成。');
   const q = question.value.trim() || (thread.files.length ? '请分析所选文件的用途、入口和主要逻辑，给出学习建议。' : '');
   if (!q) { question.focus(); return toast('请输入问题，或选择一个示例。'); }
   if (!prefs?.configured) return openConfig();
@@ -318,6 +324,12 @@ async function submit() {
     return confirmAction('当前对话属于其他接口','为保护历史消息，请切回原地址或新建对话。点击确定，仅将本次输入移到新对话。', () => {
       question.value = ''; newThread(); question.value = q; question.focus();
     });
+  const limit=Number($('batchSize').value);
+  const count=Project.batches(thread.files,limit).length;
+  if(count>1 && approved!==Project.calls(count,limit)) {
+    const cost=Project.calls(count,limit);
+    return confirmAction('分批分析项目？',countLabel(thread.files)+'，将分 '+count+' 批发给 '+recipient()+'，含汇总共 '+cost+' 次模型调用，可能产生费用。结果基于分批摘要，可能遗漏细节。每次追问都会重新分析。',()=>submit(cost));
+  }
   thread.base = prefs.base;
   stopVoice();
   const messages = thread.pairs.filter(p => p.complete).flatMap(p =>
@@ -327,7 +339,7 @@ async function submit() {
   thread.pairs.push(pair);
   question.value = ''; question.focus(); render(); sending(true);
   try {
-    const result = await api.send({id:pair.id,messages,mode,files:thread.files});
+    const result = await api.send({id:pair.id,messages,mode,files:thread.files,limit,approved});
     if (typeof result.text==='string') pair.text=result.text;
     pair.complete = !result.error && !result.stopped;
     pair.note = result.stopped ? '已停止，本轮不会加入后续上下文。' : result.error || result.info;

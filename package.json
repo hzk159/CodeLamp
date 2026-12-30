@@ -1,7 +1,7 @@
 {
   "name": "codelamp",
   "productName": "CodeLamp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "桌面编程学习助手",
   "private": true,
   "main": "main.js",

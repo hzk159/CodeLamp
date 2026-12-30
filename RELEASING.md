@@ -19,7 +19,7 @@ npm.cmd install
 | --- | --- |
 | 界面、按钮和样式 | index.html、style.css、ui.js |
 | 模型预设、请求和学习提示 | ui.js、api.js |
-| 文件选择、过滤和容量 | picker.js、attachments.js |
+| 文件选择、过滤和容量 | picker.js、attachments.js、clipboard.js、project.js、batch.js |
 | 系统朗读、桌面窗口和配置 | speech.js、main.js、preload.js |
 | 新增运行时文件 | 同步添加到 build.js 的复制列表，检查 HTML 引用 |
 | 行为变化 | 更新 README.md、tests/，必要时更新 docs/ 中的截图 |
