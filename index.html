@@ -10,12 +10,13 @@
 </head>
 <body>
 <aside>
-  <div class="brand"><span class="logo" data-icon="terminal"></span>CodeLamp</div>
+  <div class="brand"><span class="logo" data-icon="terminal"></span><span>Code<span>Lamp</span></span></div>
   <button id="create" class="primary"><i data-icon="plus"></i>新建对话<kbd>Ctrl N</kbd></button>
-  <div class="section">本次会话</div>
+  <div class="finder"><i data-icon="search"></i><input id="findThread" type="search" aria-label="搜索本次会话" placeholder="搜索对话" autocomplete="off"><kbd>Ctrl K</kbd></div>
+  <div class="section">本次会话 <span id="threadCount"></span></div>
   <nav id="threads"></nav>
   <div class="bottom">
-    <button id="voiceSettings"><i data-icon="sound"></i>朗读设置</button>
+    <button id="voiceSettings"><i data-icon="sound"></i>朗读设置<span id="voiceState">关闭</span></button>
     <button id="settings"><i data-icon="settings"></i>模型配置<span id="state">未配置</span></button>
   </div>
 </aside>
@@ -23,17 +24,22 @@
   <header>
     <button id="toggle" title="切换侧栏" aria-label="切换侧栏"><i data-icon="pane"></i></button>
     <span class="divider"></span>
-    <button id="model"><span id="modelName">gpt-4.1-mini</span><i data-icon="down"></i></button>
+    <button id="model"><i data-icon="cube"></i><span id="modelName">gpt-4.1-mini</span><i data-icon="down"></i></button>
     <div class="spacer"></div>
-    <button id="clear"><i data-icon="trash"></i>清空对话</button>
+    <button id="theme" aria-label="切换明暗主题" title="切换浅色模式"><i data-icon="sun"></i></button><span class="divider"></span>
+    <button id="clear" title="清空对话"><i data-icon="trash"></i>清空对话</button>
   </header>
   <section id="feed">
     <div id="home">
       <div class="hero">
-        <img src="buddy.svg" alt="像素风微笑电脑">
-        <h1>今天想学点什么？</h1>
-        <p>我是你的 AI 编程学习助手，选个问题开始吧。</p>
+        <img src="buddy.svg" alt="湖畔的像素小电脑">
+        <div class="greeting">
+          <h1 id="welcome">今天想学点什么？</h1>
+          <p id="lead">从一个问题开始，或一起读懂整个项目。</p>
+          <button id="openProject"><i data-icon="folder"></i><span>打开项目</span><i data-icon="right"></i></button>
+        </div>
       </div>
+      <div class="quick"><strong>快速开始</strong><button id="shuffle"><i data-icon="shuffle"></i>换一组</button></div>
       <div id="examples">
         <button data-prompt="请用一个生活中的例子讲解什么是递归，并给出一段 Python 示例。">
           <i data-icon="layers"></i><b>理解概念</b><span>用生活中的例子讲解递归</span><i data-icon="arrow"></i>
@@ -49,6 +55,7 @@
     <div id="history" role="log" hidden></div>
   </section>
   <footer>
+    <button id="jump" hidden title="回到最新消息" aria-label="回到最新消息" data-icon="up"></button>
     <div id="composer">
       <small id="importStatus" role="status" hidden></small>
       <div id="context" hidden>
@@ -57,10 +64,10 @@
         <select id="batchSize" title="每批附件字符数，模型上下文较小时请调低" aria-label="每批附件字符数"><option value="12000">每批 1.2 万字</option><option selected value="48000">每批 4.8 万字</option><option value="120000">每批 12 万字</option><option value="240000">每批 24 万字</option></select>
         <button id="detach" data-icon="x" title="移除附件" aria-label="移除附件"></button>
       </div>
-      <textarea id="question" rows="2" aria-label="问题" placeholder="提问、粘贴代码，或 Ctrl+V 粘贴项目文件夹…" spellcheck="false"></textarea>
+      <textarea id="question" rows="2" aria-label="问题" placeholder="输入问题，或将代码、项目文件夹粘贴到这里…" spellcheck="false"></textarea>
       <div class="tools">
-        <button id="files" title="选择一个或多个代码、文本文件"><i data-icon="clip"></i>文件</button>
-        <button id="folder" title="递归扫描项目文件夹"><i data-icon="folder"></i>文件夹</button>
+        <button id="files" title="添加文件"><i data-icon="clip"></i><span>文件</span></button>
+        <button id="folder" title="添加项目文件夹"><i data-icon="folder"></i><span>文件夹</span></button>
         <span class="divider"></span>
         <button id="modeBtn" aria-haspopup="true"><i data-icon="cap"></i><span id="modeName">循序讲解</span><i data-icon="down"></i></button>
         <div id="modes" hidden>
@@ -72,12 +79,12 @@
         <button id="send" class="primary"><span>发送</span><i data-icon="up"></i></button>
       </div>
     </div>
-    <div class="hint">拖入项目或粘贴文件夹<span>·</span>Enter 发送<span>·</span>Shift + Enter 换行</div>
+    <div class="hint"><kbd>Ctrl V</kbd> 粘贴项目<span></span><kbd>Enter</kbd> 发送<span></span><kbd>Shift Enter</kbd> 换行</div>
   </footer>
 </main>
 <dialog id="config">
   <form id="form">
-    <h2>模型配置<button class="close" type="button" aria-label="关闭" data-icon="x"></button></h2>
+    <h2><i data-icon="settings"></i>模型配置<button class="close" type="button" aria-label="关闭" data-icon="x"></button></h2>
     <label>服务商<select id="provider"><option>OpenAI</option><option>阿里云百炼（北京）</option><option>DeepSeek</option><option>Moonshot（中国）</option><option>自定义接口</option></select></label>
     <label>Base URL<input id="base" type="url" required placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false"></label>
     <small>自动拼接 /chat/completions。请只使用你信任的服务地址。</small>
@@ -91,20 +98,20 @@
   </form>
 </dialog>
 <dialog id="picker">
-  <h2>选择项目资料<button class="close" aria-label="关闭" data-icon="x"></button></h2>
+  <h2><i data-icon="folder"></i>项目文件<button class="close" aria-label="关闭" data-icon="x"></button></h2>
   <div id="scanNote"></div>
   <details id="skipped" hidden><summary>查看跳过原因</summary><pre id="skipList"></pre></details>
   <div class="filter"><input type="search" id="search" placeholder="搜索文件名或路径" aria-label="搜索文件"><button id="chooseAll">选中可见</button><button id="none">全部取消</button></div>
   <div class="browse">
     <div id="fileList"></div>
-    <div class="inspect"><div id="pathName">文件预览</div><pre id="content"></pre></div>
+    <div class="inspect"><div id="pathName">文件预览</div><div class="source"><pre id="lineNumbers" aria-hidden="true"></pre><pre id="content"></pre></div></div>
   </div>
   <div id="stats"></div>
   <small id="privacy"></small>
   <div class="actions"><button class="close">取消</button><button id="applyFiles" class="primary">添加到对话</button></div>
 </dialog>
 <dialog id="voice">
-  <h2>朗读设置<button class="close" aria-label="关闭" data-icon="x"></button></h2>
+  <h2><i data-icon="sound"></i>朗读设置<button class="close" aria-label="关闭" data-icon="x"></button></h2>
   <label>朗读方式<select id="readMode"><option value="off">关闭朗读</option><option value="manual">手动朗读</option><option value="auto">自动朗读新回复</option></select></label>
   <small>使用本机语音。手动和自动模式均可按 Esc 停止。</small>
   <label>语速<select id="rate"><option value="-2">较慢</option><option value="0" selected>正常</option><option value="2">较快</option><option value="4">快速</option></select></label>

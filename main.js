@@ -105,8 +105,8 @@ app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   win = new BrowserWindow({
     width:1160, height:800, minWidth:780, minHeight:580, show:false,
-    title:'CodeLamp', backgroundColor:'#141619', autoHideMenuBar:true,
-    ...(process.platform === 'win32' ? {titleBarStyle:'hidden', titleBarOverlay:{color:'#141619',symbolColor:'#adb3bb',height:48}} : {}),
+    title:'CodeLamp', backgroundColor:'#11151e', autoHideMenuBar:true,
+    ...(process.platform === 'win32' ? {titleBarStyle:'hidden', titleBarOverlay:{color:'#11151e',symbolColor:'#b2bfd0',height:48}} : {}),
     webPreferences:{preload:path.join(__dirname,'preload.js'), nodeIntegration:false,
       contextIsolation:true, sandbox:true, spellcheck:false, partition:'codelamp-session'}
   });
@@ -115,6 +115,17 @@ app.whenReady().then(async () => {
   win.webContents.setWindowOpenHandler(() => ({action:'deny'}));
   win.webContents.on('will-navigate', e => e.preventDefault());
   const handlers = {
+    theme:input=>{
+      const file=path.join(app.getPath('userData'),'appearance.json');
+      let light=input===true,saved=true;
+      if(typeof input==='boolean'){
+        try{fs.writeFileSync(file,JSON.stringify({light}));}catch{saved=false;}
+      }else{
+        try{light=JSON.parse(fs.readFileSync(file,'utf8')).light===true;}catch{}
+      }
+      if(process.platform==='win32')win.setTitleBarOverlay({color:light?'#f5f7fb':'#11151e',symbolColor:light?'#425267':'#b2bfd0',height:48});
+      return {light,saved};
+    },
     prefs:summary, save, send, pick, loadVoice,
     importFiles:async paths=>{
       const roots=paths===null ? await explorerFiles() : paths;

@@ -9,6 +9,11 @@ function recipient() {
 function showContext() {
   const files=thread.files;
   $('context').hidden=!files.length;
+  const project=files[0]?.name.split('/')[0];
+  $('welcome').textContent=project||'今天想学点什么？';
+  $('welcome').title=project||'';
+  $('lead').textContent=project?countLabel(files)+'，准备好开始分析了。':'从一个问题开始，或一起读懂整个项目。';
+  $('openProject').querySelector('span').textContent=project?'查看项目文件':'打开项目';
   $('attached').textContent=countLabel(files);
   const n=Project.batches(files,Number($('batchSize').value)).length;
   $('recipient').textContent=(n>1?n+' 批':'每轮附带')+' → '+recipient();
@@ -21,7 +26,10 @@ function preview(file) {
   $('pathName').textContent=file?.name||'文件预览';
   $('pathName').title=file?.name||'';
   $('content').textContent=file?.text||'没有可预览的文本文件。';
-  $('content').scrollTop=0; $('content').scrollLeft=0;
+  const source=$('content').parentElement;
+  source.scrollTop=0;source.scrollLeft=0;
+  const n=file?.text.split('\n',12001).length||0;
+  $('lineNumbers').textContent=n>12000?'':Array.from({length:n},(_,i)=>i+1).join('\n');
   for (const item of $('fileList').children) item.classList.toggle('activeFile',item.dataset.file===file?.name);
 }
 function stats() {
@@ -69,7 +77,7 @@ function applySelection() {
 function resetPicker(){
   candidates=[];selected.clear();report=null;
   $('content').textContent='';$('fileList').replaceChildren();
-  $('skipList').textContent='';question.focus();
+  $('lineNumbers').textContent='';$('skipList').textContent='';question.focus();
 }
 async function choose(kind,incoming) {
   if(running || picking) return toast('正在处理，请稍后重新添加。');

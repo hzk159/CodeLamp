@@ -2,6 +2,12 @@
 const $ = id => document.getElementById(id);
 const api = window.lamp;
 const icons = {
+  search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  moon:'M20.5 14a9 9 0 0 1-10.6-11 9.2 9.2 0 1 0 10.6 11z',
+  cube:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+  right:'M9 6l6 6-6 6',
+  shuffle:'M20 10A8 8 0 0 0 6 6L4 9M4 4v5h5M4 14a8 8 0 0 0 14 4l2-3m0 5v-5h-5',
   folder:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   clip:'M20 11 11 20a6 6 0 0 1-8-8l10-10a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9',
   terminal:'M4 5l7 7-7 7M13 19h8', plus:'M12 4v16M4 12h16',
@@ -127,6 +133,7 @@ $('forget').onclick = () => confirmAction('删除本机配置？','将移除本�
 let playing, voiceSerial = 0;
 let voicePrefs = {mode:'off',rate:0,skip:true};
 function syncVoice() {
+  $('voiceState').textContent=({off:'关闭',manual:'手动',auto:'自动'})[voicePrefs.mode];
   $('readMode').value = voicePrefs.mode;
   $('rate').value = voicePrefs.rate;
   $('skip').checked = voicePrefs.skip;
@@ -200,13 +207,18 @@ $('preview').onclick = () => {
 $('voice').onclose = () => { if (playing === $('preview')) stopVoice();syncVoice(); };
 
 function refreshList() {
-  $('threads').replaceChildren(...threads.map(t => {
+  const term=$('findThread').value.trim().toLowerCase();
+  const visible=threads.filter(t=>!term || t.pairs.some(p=>p.q.toLowerCase().includes(term)||p.text.toLowerCase().includes(term)) ||
+    t.files.some(f=>f.name.toLowerCase().includes(term)) || (!t.files.length&&!t.pairs.length&&'新对话'.includes(term)));
+  $('threadCount').textContent=visible.length;
+  $('threads').replaceChildren(...visible.map(t => {
     const title = t.pairs[0]?.q || t.files[0]?.name.split('/')[0] || '新对话';
-    const btn = action('chat', title.slice(0,55), () => select(t));
+    const btn = action(t.files.length?'folder':'chat',title.slice(0,55),()=>select(t));
     btn.title = title.slice(0,100);
     btn.classList.toggle('selected', t === thread);
     return btn;
   }));
+  if (!visible.length) $('threads').append(el('div','empty','未找到相关对话'));
 }
 function pairView(pair) {
   const group = el('article');
@@ -254,6 +266,7 @@ function select(t) {
 }
 function newThread() {
   if (running) return toast('请先停止生成，再新建对话。');
+  $('findThread').value='';
   let blank = threads.find(t => !t.pairs.length && !t.files.length && !(t === thread ? question.value : t.draft));
   if (!blank) {
     blank = {pairs:[],files:[],draft:'',base:prefs?.base};
@@ -267,6 +280,9 @@ $('clear').onclick = () => confirmAction('清空当前对话？','当前对话�
   thread = null; question.value = ''; newThread();
 });
 $('examples').querySelectorAll('button').forEach(btn => btn.onclick = () => {
+  if (question.value.trim() && question.value!==btn.dataset.prompt) {
+    return confirmAction('替换当前草稿？','当前输入的文字将替换为所选示例，已添加的文件会保留。',()=>{question.value=btn.dataset.prompt;question.focus();});
+  }
   question.value = btn.dataset.prompt;
   question.focus();
 });
@@ -292,6 +308,7 @@ $('code').onclick = () => {
 function sending(busy) {
   $('send').replaceChildren(el('span','',busy ? '停止' : '发送'),icon(busy ? 'stop':'up'));
   $('create').disabled = busy;
+  $('send').classList.toggle('busy',busy);
   for(const id of ['files','folder','editFiles','detach','batchSize']) $(id).disabled=busy;
   $('clear').disabled = busy || !thread.pairs.length;
 }
@@ -349,6 +366,7 @@ async function submit(approved=0) {
     const bottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 100;
     const view=pairView(pair);
     $('history').lastElementChild.replaceWith(view); sending(false);
+    if ($('findThread').value.trim()) refreshList();
     if (pair.complete && pair.text && voicePrefs.mode==='auto' && !$('voice').open) read(view.querySelector('.readBtn'),pair.text);
     if (bottom) feed.scrollTop = feed.scrollHeight;
   }
@@ -364,5 +382,49 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('modes').hidden = true; stopVoice(); }
   if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); $('create').click(); }
 });
+$('findThread').oninput=refreshList;
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return;
+  if(e.ctrlKey && e.key.toLowerCase()==='k') {
+    e.preventDefault();document.body.classList.remove('folded');$('findThread').focus();$('findThread').select();
+  }
+  if(e.key==='Escape'&&document.activeElement===$('findThread')) {
+    $('findThread').value='';refreshList();question.focus();
+  }
+});
+const cards=[...$('examples').querySelectorAll('button')];
+const prompts=[cards.map(b=>[b.querySelector('span').textContent,b.dataset.prompt]),
+  [['用排队买票解释队列','请用排队买票的场景讲解队列，给出一个小例子和一道思考题。'],
+   ['看懂异步函数的执行顺序','请逐步解释这段 JavaScript 的输出顺序。\nconsole.log(1); Promise.resolve().then(()=>console.log(2)); console.log(3);'],
+   ['写一个回文判断函数','请出一道判断字符串是否为回文的练习，提供三个测试用例，先不要公布答案。']],
+  [['用图书馆讲解哈希表','请用图书馆找书的例子解释哈希表和冲突处理，再展示 Python 字典的用法。'],
+   ['读懂 SQL 的分组统计','请结合样例数据讲解 SELECT city, COUNT(*) FROM users GROUP BY city;'],
+   ['实现一个简单的计数器','给我一道用 JavaScript 编写网页计数器的小练习，列出需求和验收用例。']]];
+let setIndex=0;
+$('shuffle').onclick=()=>{
+  setIndex=(setIndex+1)%prompts.length;
+  cards.forEach((b,i)=>{const [title,prompt]=prompts[setIndex][i];b.querySelector('span').textContent=title;b.dataset.prompt=prompt;});
+};
+$('openProject').onclick=()=>$(thread.files.length?'editFiles':'folder').click();
+function updateJump() {
+  $('jump').hidden=!thread?.pairs.length || feed.scrollHeight-feed.scrollTop-feed.clientHeight<160;
+}
+$('jump').onclick=()=>feed.scrollTo({top:feed.scrollHeight,behavior:'smooth'});
+feed.addEventListener('scroll',updateJump);
+const watcher=new ResizeObserver(updateJump);
+watcher.observe(feed);watcher.observe($('history'));
+function displayTheme(light){
+  document.body.classList.add('switching');
+  document.body.classList.toggle('light',light);
+  $('theme').replaceChildren(icon(light?'moon':'sun'));
+  $('theme').title=light?'切换深色模式':'切换浅色模式';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('switching')));
+}
+$('theme').onclick=()=>{
+  const light=!document.body.classList.contains('light');
+  displayTheme(light);
+  api.theme(light).then(result=>{if(!result.saved)toast('主题只在本次使用中生效');});
+};
+api.theme().then(result=>displayTheme(result.light));
 newThread();
 api.prefs().then(showPrefs).catch(() => toast('读取配置失败，请重新启动应用。'));

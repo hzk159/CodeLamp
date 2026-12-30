@@ -10,7 +10,7 @@ if (fs.existsSync(dest)) throw Error('输出目录已存在，请先移走旧版
 fs.cpSync(runtime,dest,{recursive:true,filter:src=>path.basename(src) !== 'default_app.asar'});
 const app = path.join(dest,'resources','app');
 fs.mkdirSync(app,{recursive:true});
-for(const file of ['package.json','main.js','api.js','attachments.js','batch.js','clipboard.js','project.js','picker.js','preload.js','speech.js','index.html','style.css','format.js','ui.js','buddy.svg']) {
+for(const file of ['package.json','main.js','api.js','attachments.js','batch.js','clipboard.js','project.js','picker.js','preload.js','speech.js','index.html','style.css','format.js','ui.js','buddy.svg','valley.svg']) {
   fs.copyFileSync(path.join(__dirname,file),path.join(app,file));
 }
 fs.renameSync(path.join(dest,'electron.exe'),path.join(dest,'CodeLamp.exe'));
