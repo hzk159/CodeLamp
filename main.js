@@ -1,11 +1,30 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, safeStorage, net, session, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, net, session, clipboard, dialog } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { defaults, config, chat } = require('./api');
 const { speak, silence } = require('./speech');
 
+const {scan} = require('./attachments');
+function voiceOptions(o={}) {
+  return {mode:['off','manual','auto'].includes(o.mode)?o.mode:'off',
+    rate:[-2,0,2,4].includes(o.rate)?o.rate:0, skip:o.skip!==false};
+}
+function voiceFile() { return path.join(app.getPath('userData'),'voice.json'); }
+function loadVoice() {
+  try { return voiceOptions(JSON.parse(fs.readFileSync(voiceFile(),'utf8'))); }
+  catch { return voiceOptions(); }
+}
+async function pick(kind) {
+  const folder = kind === 'folder';
+  const res = await dialog.showOpenDialog(win,{
+    title:folder?'选择项目文件夹':'选择代码或文本文件',
+    properties:folder?['openDirectory']:['openFile','multiSelections']
+  });
+  if (res.canceled) return null;
+  return scan(res.filePaths);
+}
 const page = pathToFileURL(path.join(__dirname, 'index.html')).href;
 let win, profile, current, note = '', temporary = false;
 let settings = { ...defaults, key:'' };
@@ -52,7 +71,7 @@ async function save(input) {
 async function send(req) {
   if (current) return {error:'请等待当前回复完成。'};
   const task = current = new AbortController();
-  let timedOut = false, timer;
+  let timedOut = false, timer, text = '';
   function reset() {
     clearTimeout(timer);
     timer = setTimeout(() => { timedOut = true; task.abort(); }, 180000);
@@ -61,9 +80,11 @@ async function send(req) {
   try {
     const info = await chat((url, opts) => net.fetch(url, opts), settings, req, task.signal, part => {
       reset();
+      text += part;
       if (!task.signal.aborted && !win.isDestroyed()) win.webContents.send('delta', req.id, part);
     });
-    return {info};
+    // IPC 的完成通知可能先于最后一段增量送达。
+    return {info,text};
   } catch (e) {
     if (timedOut) return {error:'等待回复超过 3 分钟，请检查网络或更换模型。'};
     if (task.signal.aborted) return {stopped:true};
@@ -90,7 +111,11 @@ app.whenReady().then(async () => {
   win.webContents.setWindowOpenHandler(() => ({action:'deny'}));
   win.webContents.on('will-navigate', e => e.preventDefault());
   const handlers = {
-    prefs:summary, save, send, abort:() => current?.abort(),
+    prefs:summary, save, send, pick, loadVoice,
+    storeVoice:o => {
+      try {fs.writeFileSync(voiceFile(),JSON.stringify(voiceOptions(o)));return true;}
+      catch {return false;}
+    }, abort:() => current?.abort(),
     forget:() => {
       try { fs.rmSync(profile,{force:true}); }
       catch { return {error:'无法删除本机配置，请检查文件权限。'}; }

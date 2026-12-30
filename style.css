@@ -130,3 +130,38 @@ pre{overflow:auto;margin:0;padding:16px;color:#dbe2e8;tab-size:4}
   #examples button{padding:13px}
   #examples span{font-size:12px}
 }
+.tools{flex-wrap:wrap}
+#modeBtn{anchor-name:--mode-button}
+#modes{left:anchor(--mode-button left);bottom:45px}
+#context,.filter,.fileRow,.browse{display:flex;align-items:center}
+#context{gap:9px;margin:0 0 10px;min-width:0;background:#29372c;border-radius:10px;color:var(--accent);font-size:12px}
+#context button{padding:6px 9px}
+#context button:hover{background:#374c3e}
+#recipient{flex:1;color:#b4c6b4;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.user details{margin-top:6px;color:#bee7a6;font-size:12px}
+.user summary{cursor:pointer}
+.user details div{overflow:auto;max-height:155px;color:#b5c2ba}
+#picker{width:min(890px,94vw);padding:22px 24px}
+#picker h2{margin-bottom:4px}
+#scanNote,#privacy{font-size:12px;color:#a5afb6}
+.filter{gap:8px;margin:12px 0}
+.filter input[type=search]{margin:0;flex:1}
+.filter button{background:#2a2f34;font-size:13px}
+.filter button:hover{background:#373f46}
+.browse{align-items:stretch;gap:10px;height:clamp(180px,43vh,455px)}
+#fileList,.inspect{overflow:auto;border-radius:10px;border:1px solid #333a40;background:#14171a;scrollbar-color:#363c42 transparent}
+#fileList{width:42%;padding:5px}
+.fileRow{gap:5px;padding:3px 9px;border-radius:7px}
+.fileRow button{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;padding:5px 0;font-size:13px;direction:rtl;unicode-bidi:plaintext}
+.fileRow.activeFile{background:#28382d;color:#c4f5a2}
+.fileRow input{flex:none;margin-right:4px;cursor:pointer}
+.fileRow span{font-size:11px;color:#949fa9}
+.inspect{flex:1;min-width:0;display:flex;flex-direction:column}
+#pathName{padding:9px 14px;font-size:13px;background:#262b30;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none}
+#content{font-size:13px;white-space:pre;overflow:auto}
+#stats{margin-top:13px;color:var(--accent);font-size:13px}
+#stats.over,#voiceError{color:#ffc097}
+#picker .actions{margin-top:14px}
+@media(max-width:1010px){#code span{display:none}.tools button{padding-inline:6px}.tools .divider{display:none}}
+@media(max-height:660px){.browse{height:36vh}#picker{padding:14px 18px}}
+

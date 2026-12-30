@@ -1,8 +1,12 @@
 # CodeLamp · 编程学习助手
 
-CodeLamp 是一款基于 **Electron** 的 Windows 桌面 AI 编程学习助手。它不自带模型，而是通过任意兼容 **OpenAI Chat Completions** 协议的接口（OpenAI、阿里云百炼、DeepSeek、Moonshot 或自定义地址）与你的模型对话，提供「循序讲解 / 启发提问 / 代码审查」三种学习模式，并支持流式输出、代码高亮、一键复制与语音朗读。
+CodeLamp 是一款 Windows 桌面 AI 编程学习助手。打开项目文件夹，选中想读的源码，让模型从入口文件开始解释调用链。也可以粘贴一段代码，逐行提问或练习调试。
 
-> 当前版本：v1.0.0（Windows x64 绿色版）
+**[下载 Windows x64 免安装版](https://github.com/hzk159/CodeLamp/releases/latest)** · [项目分析](#项目分析) · [开发与发布指南](RELEASING.md)
+
+支持 OpenAI 兼容的 Chat Completions 接口，需自行配置模型和 API Key。代码在本地预览，发送时会将选中的内容发给你指定的模型服务商。
+
+![CodeLamp 深色桌面主界面](docs/home.png)
 
 ---
 
@@ -26,11 +30,12 @@ CodeLamp 是一款基于 **Electron** 的 Windows 桌面 AI 编程学习助手�
 | 功能 | 说明 |
 | --- | --- |
 | 多服务商接入 | 内置 OpenAI、阿里云百炼（北京）、DeepSeek、Moonshot（中国）预设，也可填任意自定义 Base URL |
-| 三种学习模式 | **循序讲解**（类比 + 可运行示例 + 思考题）、**启发提问**（苏格拉底式，一次只给一个提示和问题）、**代码审查**（指出问题、原因、最小修复与验证用例） |
+| 四种学习模式 | **循序讲解**（类比 + 可运行示例 + 思考题）、**启发提问**（苏格拉底式，一次只给一个提示和问题）、**代码审查**（定位问题并验证修复）、**项目分析**（从入口理解调用链） |
+| 项目资料 | 多文件和文件夹选择、路径搜索、源码预览、对话内追问 |
 | 流式回复 | SSE 逐字输出，可随时点击「停止」中断；中断的轮次不会进入后续上下文 |
 | 代码块渲染 | 自研轻量 Markdown 渲染：围栏代码块、语言标签、关键字/字符串/注释/数字高亮、行内代码、加粗、标题、列表 |
 | 多会话管理 | 同一窗口内可新建、切换多个对话；每个对话保留自己的草稿 |
-| 语音朗读 | 点击回复下方「朗读」，优先用系统本地语音（Web Speech API），失败时回退到 Windows `System.Speech`；可调语速、可跳过代码块 |
+| 语音朗读 | 可选关闭、手动或自动，默认关闭。优先用系统本地语音（Web Speech API），失败时回退到 Windows `System.Speech`；可调语速、可跳过代码块 |
 | 密钥加密存储 | API Key 通过 Electron `safeStorage`（Windows DPAPI）加密后保存在本机，也可选「仅本次使用」不落盘 |
 | 安全加固 | 严格 CSP、`contextIsolation` + `sandbox`、禁用 `nodeIntegration`、拒绝新窗口/跳转/权限请求、禁用重定向、渲染层不使用 `innerHTML` |
 
@@ -45,7 +50,7 @@ CodeLamp **没有使用前端框架，也没有打包构建步骤**，全部是�
 | 桌面容器 | Electron 45.3.1（Windows 版内嵌 Chromium 与 Node.js，`titleBarStyle: hidden` + 原生标题栏覆盖） |
 | 主进程 | Node.js 内置模块 `fs` / `path` / `child_process` / `url`，Electron `net.fetch`、`ipcMain`、`safeStorage`、`clipboard`、`session` |
 | 渲染进程 | 原生 HTML5 + CSS3 + 原生 JavaScript（ES2020+），无框架、无依赖 |
-| 进程通信 | `preload.js` 通过 `contextBridge` 暴露 `window.lamp`，仅 8 个白名单 IPC 方法，并校验调用来源 |
+| 进程通信 | `preload.js` 通过 `contextBridge` 暴露 `window.lamp`，只开放限定的 IPC 方法，并校验调用来源 |
 | 模型接口 | OpenAI 兼容的 `POST {base}/chat/completions`，手写 SSE（`text/event-stream`）流式解析，支持非流式 JSON 降级 |
 | 语音合成 | 浏览器 `speechSynthesis` 分句朗读；Windows 下回退到 PowerShell + .NET `System.Speech.Synthesis.SpeechSynthesizer` |
 | 安全机制 | CSP 元标签、`contextIsolation: true`、`sandbox: true`、`nodeIntegration: false`、`setPermissionRequestHandler` 全部拒绝、`setWindowOpenHandler` 拒绝、`will-navigate` 拦截、`redirect: 'error'` |
@@ -54,7 +59,7 @@ CodeLamp **没有使用前端框架，也没有打包构建步骤**，全部是�
 **运行环境要求**
 
 - 直接运行绿色版：Windows 10/11 x64，无需安装 Node.js。
-- 从源码运行：Node.js ≥ 18（建议 20+）与 npm。
+- 从源码运行：建议 Node.js 22.20 或以上版本与 npm。
 
 ---
 
@@ -67,45 +72,35 @@ CodeLamp/
 ├── preload.js      预加载脚本：contextBridge 暴露 window.lamp
 ├── api.js          模型接口层：Base URL 校验、配置校验、Chat Completions 请求与 SSE 解析
 ├── speech.js       朗读回退：调用 Windows PowerShell System.Speech 合成语音
-├── index.html      页面结构：侧栏、对话区、输入区、配置/朗读/确认三个弹窗
+├── index.html      页面结构：侧栏、对话区、输入区、配置、朗读、附件与确认弹窗
 ├── style.css       深色主题样式（墨绿强调色 #bcf391）
 ├── ui.js           交互逻辑：会话管理、配置表单、流式渲染、朗读控制、快捷键
 ├── format.js       轻量 Markdown 渲染与代码高亮（仅创建文本节点）
+├── attachments.js  扫描并筛选文本，组装模型上下文
+├── picker.js       附件预览和选择
+├── tests/          接口与附件测试
+├── build.js        Windows 免安装版构建
+├── pack.ps1        本地测试、压缩和校验
 └── buddy.svg       首页像素风吉祥物插画
 ```
 
-> **发布包与源码的关系**：桌面绿色版 `CodeLamp-Win64/` 根目录下的 `CodeLamp.exe`、`*.dll`、`*.pak`、`locales/` 等是 Electron 运行时文件；应用本身的源码位于 `resources/app/`，即本仓库的内容。
->
-> 注：`package.json` 中声明的 `test`（`tests/*.test.js`）与 `build:win`（`build.js`）脚本对应的文件**未随发布包附带**，仅 `npm start` 可直接使用。
-
----
-
 ## 快速开始
 
-### 方式一：直接运行绿色版
+### Windows 用户
 
-> 没有现成的文件夹？可直接从 [Releases](https://github.com/hzk159/CodeLamp/releases/tag/v1.0.0) 下载 `CodeLamp-Win64-v1.0.0.zip`（约 151 MB），解压后得到下方的 `CodeLamp-Win64` 目录。
+1. 打开 [Releases](https://github.com/hzk159/CodeLamp/releases/latest)，在 Assets 中下载文件名以 `CodeLamp-Win64-v` 开头的 ZIP 包。GitHub 自动生成的 Source code 仅包含源码。
+2. 完整解压，保留同级文件夹和 DLL，双击 `CodeLamp.exe`。无需单独安装 Node.js。当前版本未签名。
+3. 点击左下角「模型配置」，填写所选服务商的密钥并保存。模型使用费用由服务商收取。
 
-1. 解压 `CodeLamp-Win64` 文件夹到任意目录（路径不要包含特殊符号）。
-2. 双击 `CodeLamp.exe` 启动。
-3. 首次启动会自动弹出「模型配置」窗口，按下一节填写后即可使用。
+### 从源码运行
 
-### 方式二：从源码运行
-
-```bash
-# 1. 安装依赖（仅 electron 一个开发依赖，首次会下载 Electron 运行时）
-npm install
-
-# 2. 启动应用
-npm start
+```powershell
+npm.cmd install
+npm.cmd test
+npm.cmd start
 ```
 
-如国内网络下载 Electron 较慢，可先设置镜像源再安装：
-
-```bash
-npm config set electron_mirror https://npmmirror.com/mirrors/electron/
-npm install
-```
+Windows x64 下可用 `npm.cmd run build:win` 生成免安装目录，或执行 `.\pack.ps1` 得到带版本号的压缩包。详见[发布指南](RELEASING.md)。
 
 ---
 
@@ -148,7 +143,7 @@ npm install
 - **左侧栏**：品牌标识、`新建对话`（`Ctrl+N`）、本次会话列表、底部「朗读设置」与「模型配置」。
 - **顶部栏**：折叠侧栏按钮、当前模型名（点击打开配置）、`清空对话`。
 - **中间区域**：未开始对话时显示首页与 3 个示例问题卡片；开始后显示问答记录。
-- **底部输入区**：多行输入框、模式切换（循序讲解 / 启发提问 / 代码审查）、`插入代码`、`发送 / 停止`。
+- **底部输入区**：多行输入框、文件、文件夹、模式切换（循序讲解 / 启发提问 / 代码审查 / 项目分析）、`插入代码`、`发送 / 停止`。
 
 ### 基本流程
 
@@ -156,15 +151,28 @@ npm install
 2. 在输入框输入问题，或点击首页示例卡片快速填入。
 3. 选择学习模式后按 `Enter` 或点击「发送」。
 4. 回复过程中按钮变为「停止」，可随时中断；中断后该轮标记为未完成，不会作为上下文继续发送。
-5. 回复完成后可点击下方的 **朗读**、**复制**；未完成的回复会显示 **重新提问**（把原问题填回输入框）。
+5. 回复完成后可复制内容，开启朗读后还可点击 **朗读**；未完成的回复会显示 **重新提问**（把原问题填回输入框）。
 
-### 三种学习模式
+### 项目分析
+
+![文件夹选择与源码预览](docs/files.png)
+
+1. 点击输入框下的「文件夹」，选择一个项目，或点「文件」多选源码。左侧搜索相对路径，点文件名预览原文，复选框决定发送范围。
+2. 点击「确认选择」，按需修改自动填入的问题。例如“从 main.js 开始，解释点击发送后依次调用哪些函数。请标出文件路径。”
+3. 附件保留在当前对话中。**每次发送都会附上勾选的文件快照和相对路径**，可能增加费用。点数量可调整，点 × 可移除。移除不会撤回已发送的数据，也不会清除已有问答。源文件修改后请重新选择。
+
+最多可选 100 个文件、合计 10 万字符，具体容量还取决于模型上下文。扫描最多检查 5,000 项，目录深度上限 18 层，达到 500 个候选文件或约 250 万字符时停止。大型项目建议分模块阅读。
+
+扫描会跳过常见依赖和构建目录、隐藏项、链接、部分配置及疑似含密钥的文件。过滤不读取 `.gitignore`，也可能漏掉敏感信息。请在发送前逐项确认。
+
+### 四种学习模式
 
 | 模式 | 内置提示词要点 | 适用场景 |
 | --- | --- | --- |
 | 循序讲解（默认） | 先用通俗类比解释核心概念 → 给一个小而可运行的例子 → 说明预期输出 → 留一个思考题 | 学新概念、打基础 |
 | 启发提问 | 苏格拉底式反问，引导你自己推理；每次只给一个提示和一个问题，除非你明确要求否则不公布完整答案 | 做练习、巩固思路 |
 | 代码审查 | 像代码审阅者一样指出具体问题、说明原因、给出最小修复和验证用例；缺少代码或报错时先追问关键信息 | 贴代码找 bug、代码评审 |
+| 项目分析 | 结合所选文件，说明目录、入口、调用链与学习顺序 | 阅读陌生项目 |
 
 > 所有模式都会附带统一系统提示：你是 CodeLamp，一位耐心的编程老师，默认中文回答，用带语言名的 Markdown 代码块展示代码，不假装执行过代码。
 
@@ -186,6 +194,8 @@ npm install
 - 若在已有消息的对话中切换了 Base URL，应用会要求你切回原地址或新建对话，防止把历史消息发到另一个服务商。
 
 ### 语音朗读
+
+- 默认关闭。可在「朗读设置」切换为手动或自动朗读，点击「保存设置」。偏好保存在本机 voice.json。
 
 - 点击回复下方「朗读」开始，再点一次（按钮变为「停止」）可停止。
 - 朗读前可在「朗读设置」中调整 **语速**（较慢 / 正常 / 较快 / 快速）与是否 **跳过代码块**（默认跳过）。
@@ -237,8 +247,7 @@ CodeLamp 在安全方面的处理相当克制，适合处理学习过程中的�
 - 会话、草稿只存在于内存，重启不保留；不支持导出对话。
 - Markdown 渲染为轻量自研实现，仅支持围栏代码块、行内代码、加粗、标题（`#`）、无序列表（`-` / `*`）与段落，不支持表格、链接、图片、有序列表嵌套等。
 - 应用只做对话与展示，**不会实际运行代码**。
-- 发布包中未包含 `build.js` 打包脚本与 `tests/` 测试文件，无法直接 `npm run build:win` / `npm test`。
-- 不支持多模态（图片/文件上传）与函数调用。
+- 支持 UTF-8 和带 BOM 的 UTF-16 源码及文本。暂不解析图片、PDF、Office 文档、压缩包，也不调用外部函数。
 
 ---
 

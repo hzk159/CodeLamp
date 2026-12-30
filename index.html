@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CodeLamp · 编程学习助手</title>
 <link href="style.css" rel="stylesheet">
-<script src="format.js" defer></script><script src="ui.js" defer></script>
+<script src="format.js" defer></script><script src="ui.js" defer></script><script src="picker.js" defer></script>
 </head>
 <body>
 <aside>
@@ -50,14 +50,22 @@
   </section>
   <footer>
     <div id="composer">
+      <div id="context" hidden>
+        <button id="editFiles"><i data-icon="folder"></i><span id="attached"></span></button>
+        <span id="recipient"></span>
+        <button id="detach" data-icon="x" title="移除附件" aria-label="移除附件"></button>
+      </div>
       <textarea id="question" rows="2" aria-label="问题" placeholder="输入编程问题，或粘贴一段代码…" spellcheck="false"></textarea>
       <div class="tools">
+        <button id="files" title="选择一个或多个代码、文本文件"><i data-icon="clip"></i>文件</button>
+        <button id="folder" title="递归扫描项目文件夹"><i data-icon="folder"></i>文件夹</button>
+        <span class="divider"></span>
         <button id="modeBtn" aria-haspopup="true"><i data-icon="cap"></i><span id="modeName">循序讲解</span><i data-icon="down"></i></button>
         <div id="modes" hidden>
-          <button data-mode="explain">循序讲解</button><button data-mode="coach">启发提问</button><button data-mode="review">代码审查</button>
+          <button data-mode="explain">循序讲解</button><button data-mode="coach">启发提问</button><button data-mode="review">代码审查</button><button data-mode="project">项目分析</button>
         </div>
         <span class="divider"></span>
-        <button id="code" title="插入代码块"><i data-icon="code"></i>插入代码</button>
+        <button id="code" title="插入代码块"><i data-icon="code"></i><span>插入代码</span></button>
         <div class="spacer"></div>
         <button id="send" class="primary"><span>发送</span><i data-icon="up"></i></button>
       </div>
@@ -80,13 +88,26 @@
     <div class="actions"><button type="button" id="forget">删除本机配置</button><div class="spacer"></div><button class="primary" type="submit">保存配置</button></div>
   </form>
 </dialog>
+<dialog id="picker">
+  <h2>选择项目资料<button class="close" aria-label="关闭" data-icon="x"></button></h2>
+  <div id="scanNote"></div>
+  <div class="filter"><input type="search" id="search" placeholder="搜索文件名或路径" aria-label="搜索文件"><button id="chooseAll">选中可见</button><button id="none">全部取消</button></div>
+  <div class="browse">
+    <div id="fileList"></div>
+    <div class="inspect"><div id="pathName">文件预览</div><pre id="content"></pre></div>
+  </div>
+  <div id="stats"></div>
+  <small id="privacy"></small>
+  <div class="actions"><button class="close">取消</button><button id="applyFiles" class="primary">添加到对话</button></div>
+</dialog>
 <dialog id="voice">
   <h2>朗读设置<button class="close" aria-label="关闭" data-icon="x"></button></h2>
-  <p>点击回复下的「朗读」使用本机语音，可随时停止。</p>
+  <label>朗读方式<select id="readMode"><option value="off">关闭朗读</option><option value="manual">手动朗读</option><option value="auto">自动朗读新回复</option></select></label>
+  <small>使用本机语音。手动和自动模式均可按 Esc 停止。</small>
   <label>语速<select id="rate"><option value="-2">较慢</option><option value="0" selected>正常</option><option value="2">较快</option><option value="4">快速</option></select></label>
   <label><input id="skip" type="checkbox" checked>跳过代码块</label>
   <small id="voiceError" role="alert"></small>
-  <div class="actions"><button id="preview"><i data-icon="sound"></i>试听</button><div class="spacer"></div><button class="primary close">完成</button></div>
+  <div class="actions"><button id="preview"><i data-icon="sound"></i>试听</button><div class="spacer"></div><button class="primary" id="saveVoice">保存设置</button></div>
 </dialog>
 <dialog id="confirm">
   <h2 id="confirmTitle">清空对话？</h2><p id="description"></p>

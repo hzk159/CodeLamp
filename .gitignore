@@ -16,3 +16,13 @@ CodeLamp-Win64/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local settings and release archives
+.env
+.env.*
+connection.bin*
+voice.json
+*.zip
+*.pem
+*.key
+*.pfx

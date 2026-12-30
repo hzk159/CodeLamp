@@ -2,6 +2,8 @@
 const $ = id => document.getElementById(id);
 const api = window.lamp;
 const icons = {
+  folder:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  clip:'M20 11 11 20a6 6 0 0 1-8-8l10-10a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9',
   terminal:'M4 5l7 7-7 7M13 19h8', plus:'M12 4v16M4 12h16',
   settings:'M4 7h7m4 0h5M4 17h4m4 0h8M15 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M12 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   code:'M6 7l-5 5 5 5m12-10 5 5-5 5M14 4l-4 16',
@@ -66,6 +68,7 @@ const feed = $('feed');
 const baseValue = () => $('base').value.trim().replace(/\/+$/,'').replace(/\/chat\/completions$/i,'');
 function showPrefs(data) {
   prefs = data;
+  if (thread?.files.length) showContext();
   $('modelName').textContent = data.model;
   $('model').title = data.base + ' · 点击配置';
   $('state').textContent = !data.configured ? '未配置' : data.temporary ? '临时' : '已保存';
@@ -122,6 +125,22 @@ $('forget').onclick = () => confirmAction('删除本机配置？','将移除本�
 });
 
 let playing, voiceSerial = 0;
+let voicePrefs = {mode:'off',rate:0,skip:true};
+function syncVoice() {
+  $('readMode').value = voicePrefs.mode;
+  $('rate').value = voicePrefs.rate;
+  $('skip').checked = voicePrefs.skip;
+}
+api.loadVoice().then(o=>{voicePrefs=o;syncVoice();});
+$('saveVoice').onclick = async () => {
+  stopVoice();
+  voicePrefs = {mode:$('readMode').value, rate:Number($('rate').value),skip:$('skip').checked};
+  $('voice').close();
+  const pos = feed.scrollTop;
+  if (!running) {render();feed.scrollTop=pos;}
+  else document.querySelectorAll('.readBtn').forEach(b=>b.hidden=voicePrefs.mode==='off');
+  if (!await api.storeVoice(voicePrefs)) toast('设置仅在本次运行中有效');
+};
 if (window.speechSynthesis) speechSynthesis.getVoices();
 function stopVoice() {
   if (!playing) return;
@@ -173,16 +192,16 @@ async function read(btn, content) {
   }
   playNext(0);
 }
-$('voiceSettings').onclick = () => $('voice').showModal();
+$('voiceSettings').onclick = () => {stopVoice();syncVoice();$('voiceError').textContent='';$('voice').showModal();};
 $('preview').onclick = () => {
   $('voiceError').textContent = '';
   read($('preview'),'你好，我是你的编程学习助手。今天我们一起学习递归。');
 };
-$('voice').onclose = () => { if (playing === $('preview')) stopVoice(); };
+$('voice').onclose = () => { if (playing === $('preview')) stopVoice();syncVoice(); };
 
 function refreshList() {
   $('threads').replaceChildren(...threads.map(t => {
-    const title = t.pairs[0]?.q || '新对话';
+    const title = t.pairs[0]?.q || t.files[0]?.name.split('/')[0] || '新对话';
     const btn = action('chat', title.slice(0,55), () => select(t));
     btn.title = title.slice(0,100);
     btn.classList.toggle('selected', t === thread);
@@ -194,14 +213,23 @@ function pairView(pair) {
   const author = el('div','author'), logo = el('i','logo');
   logo.append(icon('terminal')); author.append(logo,'CodeLamp',el('span','',pair.model));
   const answer = el('div','assistant');
-  group.append(el('div','user',pair.q),author,answer);
+  const user=el('div','user',pair.q);
+  if (pair.sources?.length) {
+    const detail=el('details');
+    detail.append(el('summary','',pair.sources.length+' 个文件'),el('div','',pair.sources.join('\n')));
+    user.append(detail);
+  }
+  group.append(user,author,answer);
   if (pair.text) format(answer,pair.text);
   else if (pair.pending) answer.append(el('span','waiting','正在思考…'));
   if (pair.note) group.append(el('div','warning',pair.note));
   if (!pair.pending) {
     const tools = el('div','buttons');
-    if (pair.text) tools.append(action('sound','朗读',e => read(e.currentTarget,pair.text)),
-      action('copy','复制',() => copyText(pair.text)));
+    if (pair.text) {
+      const btn=action('sound','朗读',e=>read(e.currentTarget,pair.text));
+      btn.className='readBtn';btn.hidden=voicePrefs.mode==='off';
+      tools.append(btn,action('copy','复制',() => copyText(pair.text)));
+    }
     if (!pair.complete) tools.append(action('retry','重新提问',() => {question.value = pair.q; question.focus();}));
     group.append(tools);
   }
@@ -212,7 +240,7 @@ function render() {
   $('home').hidden = !!thread.pairs.length;
   $('history').hidden = !thread.pairs.length;
   $('history').replaceChildren(...thread.pairs.map(pairView));
-  $('clear').disabled = !thread.pairs.length || !!running;
+  $('clear').disabled = (!thread.pairs.length && !thread.files.length) || !!running;
   feed.scrollTop = feed.scrollHeight;
 }
 function select(t) {
@@ -220,14 +248,15 @@ function select(t) {
   stopVoice();
   if (thread) thread.draft = question.value;
   thread = t;
+  if (typeof showContext === 'function') showContext();
   question.value = t.draft;
   render();
 }
 function newThread() {
   if (running) return toast('请先停止生成，再新建对话。');
-  let blank = threads.find(t => !t.pairs.length && !(t === thread ? question.value : t.draft));
+  let blank = threads.find(t => !t.pairs.length && !t.files.length && !(t === thread ? question.value : t.draft));
   if (!blank) {
-    blank = {pairs:[],draft:'',base:prefs?.base};
+    blank = {pairs:[],files:[],draft:'',base:prefs?.base};
     threads.unshift(blank);
   }
   select(blank);
@@ -263,6 +292,7 @@ $('code').onclick = () => {
 function sending(busy) {
   $('send').replaceChildren(el('span','',busy ? '停止' : '发送'),icon(busy ? 'stop':'up'));
   $('create').disabled = busy;
+  for(const id of ['files','folder','editFiles','detach']) $(id).disabled=busy;
   $('clear').disabled = busy || !thread.pairs.length;
 }
 let repaint;
@@ -281,7 +311,7 @@ api.onDelta((id,part) => {
 });
 async function submit() {
   if (running) return;
-  const q = question.value.trim();
+  const q = question.value.trim() || (thread.files.length ? '请分析所选文件的用途、入口和主要逻辑，给出学习建议。' : '');
   if (!q) { question.focus(); return toast('请输入问题，或选择一个示例。'); }
   if (!prefs?.configured) return openConfig();
   if (thread.pairs.length && thread.base !== prefs.base)
@@ -293,18 +323,21 @@ async function submit() {
   const messages = thread.pairs.filter(p => p.complete).flatMap(p =>
     [{role:'user',content:p.q},{role:'assistant',content:p.text}]);
   messages.push({role:'user',content:q});
-  const pair = running = {q,id:++serial,model:prefs.model,text:'',pending:true};
+  const pair = running = {q,sources:thread.files.map(f=>f.name),id:++serial,model:prefs.model,text:'',pending:true};
   thread.pairs.push(pair);
   question.value = ''; question.focus(); render(); sending(true);
   try {
-    const result = await api.send({id:pair.id,messages,mode});
+    const result = await api.send({id:pair.id,messages,mode,files:thread.files});
+    if (typeof result.text==='string') pair.text=result.text;
     pair.complete = !result.error && !result.stopped;
     pair.note = result.stopped ? '已停止，本轮不会加入后续上下文。' : result.error || result.info;
   } catch { pair.note = '请求未完成，请检查配置再试。'; }
   finally {
     clearTimeout(repaint); repaint = null; running = null; pair.pending = false;
     const bottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 100;
-    $('history').lastElementChild.replaceWith(pairView(pair)); sending(false);
+    const view=pairView(pair);
+    $('history').lastElementChild.replaceWith(view); sending(false);
+    if (pair.complete && pair.text && voicePrefs.mode==='auto' && !$('voice').open) read(view.querySelector('.readBtn'),pair.text);
     if (bottom) feed.scrollTop = feed.scrollHeight;
   }
 }
