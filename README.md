@@ -23,6 +23,7 @@ CodeLamp 是一款 Windows 桌面 AI 编程学习助手。在资源管理器复�
 - [安全与隐私设计](#安全与隐私设计)
 - [常见问题](#常见问题)
 - [已知限制](#已知限制)
+- [许可证](#许可证)
 - [第三方组件与许可](#第三方组件与许可)
 
 ---
@@ -263,10 +264,19 @@ Windows x64 下可用 `npm.cmd run build:win` 生成免安装目录，或执行 
 
 ---
 
+## 许可证
+
+CodeLamp 应用源码（本仓库）采用 [MIT License](LICENSE)，Copyright © 2026 hzk159。
+
+你可以免费使用、复制、修改、合并、发布、分发、再授权和销售本软件，唯一的要求是在所有副本或重要部分中保留上述版权声明与许可声明。软件按「原样」提供，不附带任何担保。
+
+绿色版中 `resources/app/` 内的源码同样适用 MIT License（随附于 `resources/app/LICENSE`）。
+
+---
+
 ## 第三方组件与许可
 
-- 桌面运行时基于 **Electron 45.3.1**（MIT License，Copyright © Electron contributors / GitHub Inc.）与 **Chromium**（BSD 风格许可）。绿色版目录中的 `LICENSE` 与 `LICENSES.chromium.html` 为 Electron / Chromium 的许可文件，与这些运行时文件一同分发。
-- CodeLamp 应用源码本身未附带独立的开源许可文件；如需公开分发，建议由作者补充明确的开源协议。
+- 桌面运行时基于 **Electron 45.3.1**（MIT License，Copyright © Electron contributors / GitHub Inc.）与 **Chromium**（BSD 风格许可）。绿色版根目录中的 `LICENSE` 与 `LICENSES.chromium.html` 是 Electron / Chromium 的许可文件（与 CodeLamp 自身的 `LICENSE` 无关），随这些运行时文件一同分发，请勿删除。
 
 ---
 
