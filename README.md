@@ -206,15 +206,15 @@ Windows x64 下可用 `npm.cmd run build:win` 生成免安装目录，或执行 
 
 ## 安全与隐私设计
 
-CodeLamp 在安全方面的处理相当克制，适合处理学习过程中的代码片段：
+以下措施用于保护本地配置和控制发给模型的数据。发送前请确认你有权分享这些文件。
 
-1. **密钥不落明文**：API Key 只在保存时通过 `safeStorage` 加密写入 `connection.bin`，文件权限 `0600`；若系统加密不可用会自动退回「仅本次使用」。渲染进程永远拿不到已保存的密钥明文（`prefs` 只返回是否已配置）。
+1. **密钥存储**。保存时通过 `safeStorage` 将加密配置写入 `connection.bin`。如果系统加密不可用，应用会切换到「仅本次使用」。读取偏好时不会将已保存的密钥返回页面。同一 Windows 账户下的其他程序仍可能有解密能力。
 2. **密钥只发往你指定的接口**：请求头 `Authorization: Bearer <key>` 仅发送给配置的 Base URL；应用强制 `redirect: 'error'`，防止被重定向到第三方；`credentials: 'omit'` 不带 Cookie。
 3. **只允许 HTTPS**：远程接口强制 HTTPS，HTTP 仅限本机回环地址，避免密钥在局域网/公网明文传输。
 4. **渲染层隔离**：`nodeIntegration: false`、`contextIsolation: true`、`sandbox: true`，页面加载本地 `index.html`；禁止窗口打开新窗口与页面跳转；所有权限请求一律拒绝；会话使用独立 `partition`。
 5. **严格 CSP**：`default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'`，页面不加载任何外部脚本、样式、图片，也不允许内联脚本。
 6. **不执行模型输出**：模型回复只创建文本节点（不使用 `innerHTML`），不渲染链接和图片，不自动执行代码；代码高亮为自研纯文本着色。
-7. **IPC 白名单**：仅暴露 `prefs / save / forget / copy / send / abort / speak / silence` 八个方法，并校验发送方必须为主窗口主 frame 且 URL 为本地页面。
+7. **进程通信**。页面通过 `preload.js` 提供的限定方法访问文件选择、朗读设置、模型配置和消息等功能。主进程检查调用是否来自本地应用的主页面。文件选择使用系统对话框。
 8. **错误信息脱敏**：主进程不透传服务器响应体、认证头或底层网络错误中的敏感字段，只给出映射后的中文提示。
 9. **语音在本机完成**：朗读使用系统本地语音，不把文本上传到云端 TTS。
 
